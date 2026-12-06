@@ -1,0 +1,12 @@
+
+ticket_id,title,description,category,subcategory,priority,intent,resolution
+T001,WiFi not working,Unable to connect to office WiFi,Network,Connectivity,High,Connection Issue,Restart router and check network configuration
+T002,Outlook login failure,Unable to log in to Outlook,Application,Email,High,Authentication Issue,Reset Outlook credentials
+T003,Printer not responding,Office printer is not printing,Hardware,Printer,Medium,Device Issue,Check printer connection
+T004,Password reset,Unable to access account due to forgotten password,Access Management,Password,Medium,Access Issue,Use approved password reset process
+T005,Internet slow,Office internet connection is very slow,Network,Connectivity,Medium,Performance Issue,Check network bandwidth
+T006,Outlook crashing,Outlook application closes unexpectedly,Application,Email,High,Application Failure,Repair Outlook installation
+T007,VPN connection error,Unable to connect to company VPN,Network,VPN,High,Connection Issue,Verify VPN configuration
+T008,Keyboard not working,External keyboard is not responding,Hardware,Keyboard,Low,Device Issue,Check USB connection
+T009,Account locked,Employee account is locked,Access Management,Account,High,Access Issue,Follow approved account unlock procedure
+T010,Application slow,Internal application takes too long to load,Application,Performance,Medium,Performance Issue,Check application logs
