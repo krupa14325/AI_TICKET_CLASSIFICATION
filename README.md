@@ -194,3 +194,5 @@ The next backend start reseeds deterministically.
   and role-scoped access for production.
 - No PII redaction; auth is single-role JWT without refresh/rotation.
 - LLM narrative text is non-deterministic; structured fields are validated.
+#   H C L _ A I _ T i c k e t _ c l a s s i f i c a t i o n  
+ 
