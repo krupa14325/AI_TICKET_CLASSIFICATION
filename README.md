@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Intelligent IT Ticket Analysis & Resolution Assistant
 
 Hackathon prototype that takes an IT ticket, classifies it, retrieves the most
@@ -196,3 +197,6 @@ The next backend start reseeds deterministically.
 - LLM narrative text is non-deterministic; structured fields are validated.
 #   H C L _ A I _ T i c k e t _ c l a s s i f i c a t i o n  
  
+=======
+# AI_TICKET_CLASSIFICATION
+>>>>>>> 2e4dd2cb4bc04dbdc8671c81a1e4cf5756e508d5
