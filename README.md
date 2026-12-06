@@ -1,206 +1,414 @@
-
 # Intelligent IT Ticket Analysis & Resolution Assistant
 
-Hackathon prototype that takes an IT ticket, classifies it, retrieves the most
-similar historical tickets with evidence, and recommends a grounded resolution
-using Gemini. Analysts can review, accept/reject, export, and track MTTR.
+An AI-powered IT ticket management system that automatically analyzes IT support tickets, predicts their category and priority, retrieves similar historical tickets, and recommends evidence-based resolutions using Google Gemini.
 
-- Backend: FastAPI + SQLAlchemy (SQLite by default, PostgreSQL-ready)
-- Retrieval: `sentence-transformers/all-MiniLM-L6-v2` + FAISS cosine index
-- Classification: TF-IDF + logistic regression (from `member1/`)
-- Recommendation: Gemini (`google-genai`) grounded on retrieved resolved tickets,
-  with a deterministic nearest-resolution fallback
-- Frontend: React 18 + Vite + TypeScript + Tailwind + React Query + Recharts
+The system helps IT support teams reduce manual effort, improve ticket resolution, and track performance through an interactive analyst dashboard.
 
-## Feature coverage
+## 1. Project Overview
 
-| Ref | Feature | Where |
-|---|---|---|
-| FR-01 | Classify category, subcategory, priority, intent | `backend/app/services/classifier.py` |
-| FR-02 | Similar-ticket retrieval with evidence + reasons | `backend/app/services/retrieval.py` |
-| FR-03 | AI resolution recommendation | `backend/app/services/recommendation.py` |
-| FR-04 | Grounded recommendation with citations/evidence | `ai_engine/prompts.py`, recommendation service |
-| FR-05 | Low-confidence detection + escalation | `backend/app/services/analysis.py`, thresholds in `config.py` |
-| FR-06 | Analyst dashboard + ticket queue + detail view | `frontend/src/pages/*` |
-| FR-07 | Accept / reject feedback persisted + audited | `POST /api/analyses/{id}/feedback` |
-| FR-08 | Export analysis (JSON / CSV) | `GET /api/analyses/{id}/export?format=csv` |
-| FR-09 | MTTR + summary analytics | `backend/app/services/mttr.py`, `GET /api/metrics/*` |
+When an employee submits an IT issue, the system:
 
-## Repository layout
+1. Accepts the IT ticket description.
+2. Classifies the ticket into category, subcategory, priority, and intent.
+3. Retrieves similar historical tickets using semantic similarity.
+4. Extracts relevant resolution information from previous tickets.
+5. Generates an AI-based resolution recommendation using Gemini.
+6. Displays the recommendation and supporting evidence to the analyst.
+7. Allows the analyst to accept or reject the recommendation.
+8. Tracks ticket resolution and Mean Time to Resolution (MTTR).
 
+## 2. Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Programming Language | Python, TypeScript |
+| Backend | FastAPI, SQLAlchemy |
+| Frontend | React, Vite, Tailwind CSS |
+| Machine Learning | Scikit-learn, TF-IDF, Logistic Regression |
+| Semantic Retrieval | Sentence Transformers, FAISS |
+| Generative AI | Google Gemini, google-genai |
+| Database | SQLite, PostgreSQL-ready |
+| Authentication | JWT |
+| Testing | Pytest, Unittest |
+
+## 3. Features
+
+| Feature | Description |
+|---|---|
+| FR-01: Ticket Classification | Predicts category, subcategory, priority, and intent |
+| FR-02: Similar Ticket Retrieval | Finds similar historical tickets |
+| FR-03: AI Resolution | Generates resolution recommendations using Gemini |
+| FR-04: Evidence-Based Answers | Grounds recommendations in retrieved ticket evidence |
+| FR-05: Confidence Detection | Identifies low-confidence results and escalates tickets |
+| FR-06: Analyst Dashboard | Displays ticket queue, analysis, and ticket details |
+| FR-07: Feedback System | Allows analysts to accept or reject recommendations |
+| FR-08: Export | Exports analysis in JSON and CSV formats |
+| FR-09: MTTR Analytics | Tracks resolution time and ticket statistics |
+
+## 4. Project Architecture
+
+```text
+                  EMPLOYEE
+                      |
+                      v
+               FRONTEND (React)
+                      |
+                      v
+               BACKEND (FastAPI)
+                      |
+                      v
+             TICKET ANALYSIS PIPELINE
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+      CLASSIFIER   RETRIEVAL   AI ENGINE
+       (ML Model)   (FAISS)    (Gemini)
+          |           |           |
+          |           v           |
+          |     Historical        |
+          |     Ticket Evidence   |
+          |           |           |
+          +-----------+-----------+
+                      |
+                      v
+             RECOMMENDATION
+                      |
+                      v
+             CONFIDENCE CHECK
+                      |
+                      v
+              ANALYST REVIEW
+                      |
+             +--------+--------+
+             |                 |
+             v                 v
+           ACCEPT            REJECT
+             |                 |
+             +--------+--------+
+                      |
+                      v
+                DATABASE
+                      |
+                      v
+               MTTR ANALYTICS
 ```
-ai_engine/              Reusable Gemini client, prompts, models, pipeline
-member1/                Ticket classification (TF-IDF + LogisticRegression)
-backend/
-  app/
-    main.py             FastAPI app, lifespan warmup, CORS
-    config.py           Env-driven settings (paths, thresholds, DB, auth)
-    database.py         Engine/session/init_db
-    models.py           User, Ticket, Analysis, Feedback, AuditLog, Knowledge
-    schemas.py          Pydantic request/response models
-    security.py         Password hashing + JWT
-    deps.py             Auth dependency
-    seed.py             10 synthetic tickets + analyst + knowledge articles
-    routers/            auth, tickets, analyses, metrics, index, health, audit
-    services/           classifier, retrieval, recommendation, mttr, runtime, analysis
-  data/                 SQLite DB + FAISS index (git-ignored artifacts)
-  scripts/
-    generate_reports.py Regenerates docs/EVALUATION.md and docs/EXAMPLES.md
-  tests/                pytest suite (API, security, services)
-frontend/
-  src/
-    api/                axios client + shared TypeScript types
-    auth/               JWT auth context
-    components/         Layout, badges, confidence bars, evidence, feedback
-    pages/              Login, Dashboard, Analyze, Tickets, TicketDetail
-docs/
-  ARCHITECTURE.md       Components, data model, request flow, trade-offs
-  EVALUATION.md         Methodology + measured results + limitations
-  EXAMPLES.md           Four worked examples with evidence and recommendations
+
+## 5. How the System Works
+
+### Step 1: Ticket Submission
+
+An employee enters an issue, for example:
+
+"I am unable to connect to the office WiFi."
+
+The frontend sends the ticket details to the FastAPI backend.
+
+### Step 2: Ticket Classification
+
+The classification module uses TF-IDF and Logistic Regression to predict:
+
+- Category: Network
+- Subcategory: Connectivity
+- Priority: High
+- Intent: Connection Issue
+
+### Step 3: Similar Ticket Retrieval
+
+The retrieval module converts ticket descriptions into embeddings using Sentence Transformers.
+
+FAISS searches for similar historical tickets using vector similarity.
+
+The system retrieves the most relevant tickets and their available resolution evidence.
+
+### Step 4: AI Resolution Recommendation
+
+The AI engine receives:
+
+- Original ticket description.
+- Retrieved historical ticket information.
+- Relevant resolution evidence.
+
+Google Gemini generates a recommendation based on the supplied context.
+
+If Gemini is unavailable or the API key is missing, the system uses a deterministic fallback based on the nearest available resolution.
+
+### Step 5: Analyst Review
+
+The analyst can:
+
+- Review the generated recommendation.
+- Examine similar historical tickets.
+- Accept or reject the recommendation.
+- Add feedback.
+- Track ticket status.
+
+### Step 6: Analytics
+
+The system stores ticket information and analysis results in the database.
+
+The dashboard displays ticket statistics, feedback, and MTTR metrics.
+
+## 6. Repository Structure
+
+```text
+HCL_AI_HACKATHON/
+│
+├── ai_engine/
+│   ├── generator.py
+│   ├── prompts.py
+│   ├── output_parser.py
+│   └── ...
+│
+├── member1/
+│   ├── analyzer.py
+│   ├── similarity.py
+│   └── service.py
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── security.py
+│   │   ├── routers/
+│   │   └── services/
+│   │
+│   ├── data/
+│   ├── scripts/
+│   ├── tests/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── auth/
+│   │   ├── components/
+│   │   └── pages/
+│   ├── package.json
+│   └── ...
+│
+├── data/
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── EVALUATION.md
+│   └── EXAMPLES.md
+│
+├── tests/
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
-## Quick start (Windows PowerShell)
+## 7. Installation and Setup
 
-Prerequisites: Python 3.12+ (tested on 3.14), Node 20+.
+### Prerequisites
+
+Install the following:
+
+- Python 3.12 or a compatible version.
+- Node.js 20 or later.
+- npm.
+- Google Gemini API key (optional; required for live Gemini recommendations).
+
+### Step 1: Download the Project
+
+Download the project repository and extract it.
+
+Open the extracted `HCL_AI_HACKATHON` folder in VS Code.
+
+### Step 2: Create a Python Virtual Environment
 
 ```powershell
-# 1. Environment
-Copy-Item .env.example .env        # then set GEMINI_API_KEY in .env
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+python -m venv venv
+```
 
-# 2. Backend (creates and seeds the SQLite DB on first start)
-Set-Location backend
+Activate it:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### Step 3: Install Backend Dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+
+python -m pip install -r backend\requirements.txt
+```
+
+### Step 4: Configure Environment Variables
+
+Create a local `.env` file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and configure your own API key:
+
+```text
+GEMINI_API_KEY=your_new_api_key
+```
+
+Never upload `.env` or share API keys publicly.
+
+### Step 5: Start the Backend
+
+Open a terminal:
+
+```powershell
+cd backend
+
 ..\venv\Scripts\python.exe -m uvicorn app.main:app --reload
-# API docs: http://localhost:8000/docs
-
-# 3. Frontend (new terminal)
-Set-Location frontend
-npm install
-npm run dev
-# UI: http://localhost:5173 (proxies /api to localhost:8000)
 ```
 
-Login with the seeded analyst: `analyst` / `analyst123`.
+Backend URL:
 
-On first start the backend seeds 10 synthetic tickets (T001–T010), builds the
-FAISS index, and trains the classifier. Without `GEMINI_API_KEY` the app still
-works and uses the fallback resolution with `answer_source = "fallback"`.
+http://localhost:8000
 
-## Configuration
+API documentation:
 
-All settings are environment variables loaded from `.env` (see `.env.example`):
+http://localhost:8000/docs
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | — | Enables LLM recommendations |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Working model for this project |
-| `GEMINI_TIMEOUT_MS` / `GEMINI_MAX_RETRIES` | `30000` / `2` | LLM resilience |
-| `DATABASE_URL` | SQLite `backend/data/app.db` | Swap to `postgresql+psycopg://...` |
-| `JWT_SECRET` | dev-only default | Must be >= 32 bytes (PyJWT HS256) |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `720` | Token lifetime |
-| `SEED_ANALYST_USERNAME/PASSWORD` | `analyst` / `analyst123` | Seeded login |
-| `LOW_SIMILARITY_THRESHOLD` | `35` | Top similarity below this flags low confidence |
-| `LOW_ANSWER_CONFIDENCE` | `60` | Recommendation confidence below this flags low confidence |
-| `LOW_CLASSIFICATION_CONFIDENCE` | `30` | Classification confidence below this flags low confidence (tuned for the small synthetic set) |
-| `TOP_K_SIMILAR` | `3` | Evidence tickets returned |
-| `CORS_ORIGINS` | `http://localhost:5173,...` | Allowed frontend origins |
+### Step 6: Start the Frontend
 
-## API overview
-
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| POST | `/api/auth/login` | — | Get JWT |
-| GET | `/api/auth/me` | yes | Current user |
-| POST | `/api/tickets/analyze` | yes | Create + analyze a ticket |
-| POST | `/api/tickets/{id}/analyze` | yes | Re-analyze an existing ticket |
-| GET | `/api/tickets` | — | Filter (`q`, `category`, `priority`, `status`, dates) + paging |
-| GET | `/api/tickets/filters` | — | Distinct filter values |
-| GET | `/api/tickets/{id}` | — | Ticket + analyses + feedback |
-| PATCH | `/api/tickets/{id}/status` | yes | Update status (sets/reset `resolved_at`) |
-| GET | `/api/analyses/{id}` | — | Analysis detail |
-| POST | `/api/analyses/{id}/feedback` | yes | Accept/reject with comment |
-| GET | `/api/analyses/{id}/export?format=json\|csv` | — | Export |
-| GET | `/api/metrics/mttr` | — | MTTR vs baseline, per category |
-| GET | `/api/metrics/summary` | — | Volumes, rates, confidence, latency |
-| POST | `/api/index/rebuild` | yes | Rebuild FAISS from DB |
-| GET | `/api/index/status` | — | Index readiness/vector count |
-| GET | `/api/health` | — | DB, seed count, FAISS, LLM status |
-| GET | `/api/audit` , `/api/audit/{ticket_id}` | — | Audit trail |
-
-## Tests and verification
+Open a second VS Code terminal:
 
 ```powershell
-# Root AI-engine/classifier suite (unittest)
+cd frontend
+
+npm install
+
+npm run dev
+```
+
+Frontend URL:
+
+http://localhost:5173
+
+The frontend communicates with the backend through the configured API proxy.
+
+## 8. How to Use the Application
+
+1. Start the backend and frontend.
+2. Open http://localhost:5173.
+3. Log in using the seeded demo analyst account.
+4. Navigate to the ticket analysis page.
+5. Enter an IT issue description.
+6. Submit the ticket.
+7. View classification results and similar tickets.
+8. Review the AI-generated resolution.
+9. Accept or reject the recommendation.
+10. Check ticket history and analytics on the dashboard.
+
+Demo credentials for the local synthetic dataset:
+
+```text
+Username: analyst
+Password: analyst123
+```
+
+Change the default credentials before any public deployment.
+
+## 9. API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/login` | User login |
+| GET | `/api/auth/me` | Get current user |
+| POST | `/api/tickets/analyze` | Submit and analyze a ticket |
+| POST | `/api/tickets/{id}/analyze` | Re-analyze a ticket |
+| GET | `/api/tickets` | Retrieve tickets |
+| GET | `/api/tickets/{id}` | Get ticket details |
+| PATCH | `/api/tickets/{id}/status` | Update ticket status |
+| GET | `/api/analyses/{id}` | Get analysis details |
+| POST | `/api/analyses/{id}/feedback` | Submit analyst feedback |
+| GET | `/api/analyses/{id}/export` | Export analysis |
+| GET | `/api/metrics/mttr` | Get MTTR metrics |
+| GET | `/api/metrics/summary` | Get summary analytics |
+| POST | `/api/index/rebuild` | Rebuild FAISS index |
+| GET | `/api/index/status` | Check index status |
+| GET | `/api/health` | Check application health |
+| GET | `/api/audit` | Retrieve audit logs |
+
+## 10. Testing and Verification
+
+### Run Root Unit Tests
+
+From the project root:
+
+```powershell
 .\venv\Scripts\python.exe -m unittest discover -s tests -t .
+```
 
-# Backend suite (uses a temp SQLite DB and disables the LLM)
-Set-Location backend
+### Run Backend Tests
+
+```powershell
+cd backend
+
 ..\venv\Scripts\python.exe -m pytest -q
+```
 
-# Frontend type-check + production build
-Set-Location ..\frontend
+### Build the Frontend
+
+```powershell
+cd frontend
+
 npm run build
 ```
 
-Current status: 27 root tests, 27 backend tests, frontend `tsc` + `vite build`
-all pass. A live smoke test verified login → analyze (Gemini) → MTTR → Vite
-proxy.
+### Generate Evaluation Reports
 
-## Evaluation and examples
+From the project root:
 
 ```powershell
 .\venv\Scripts\python.exe backend\scripts\generate_reports.py
 ```
 
-This uses a throw-away database and writes:
+## 11. Evaluation
 
-- `docs/EVALUATION.md` — leave-one-out classification accuracy, Hit@3 duplicate
-  retrieval, MTTR vs baseline, observed errors, limitations.
-- `docs/EXAMPLES.md` — four worked examples (VPN, Outlook, printer, ambiguous)
-  with classification, ranked evidence, and recommendations.
+The current project evaluation reports include:
 
-Highlights: duplicate Hit@3 = 83.33%; MTTR improvement = 28.19% vs synthetic
-baseline. Classification is a baseline on 10 synthetic tickets and is expected
-to improve with real data.
+- Classification performance.
+- Similar-ticket retrieval Hit@3.
+- MTTR comparison against a synthetic baseline.
+- Example ticket analyses.
+- Error cases and limitations.
 
-## Reset demo data
+Reported prototype results:
 
-```powershell
-Remove-Item backend\data\app.db, backend\data\faiss.index, backend\data\faiss_ids.json -ErrorAction SilentlyContinue
-```
+| Metric | Result |
+|---|---:|
+| Similar-ticket retrieval Hit@3 | 83.33% |
+| MTTR improvement over synthetic baseline | 28.19% |
+| Root tests | 27 |
+| Backend tests | 27 |
 
-The next backend start reseeds deterministically.
+These results are based on a small synthetic dataset and should not be interpreted as production performance.
 
-## Design decisions
+## 12. Design Decisions
 
-- **SQLite now, PostgreSQL later.** `DATABASE_URL` is the only change; models use
-  portable types and naive-UTC timestamps.
-- **Hybrid AI.** Local classification and retrieval keep latency/cost low and
-  give deterministic evidence; Gemini only writes the final recommendation
-  grounded on that evidence.
-- **Fallback first.** Missing key, LLM errors, or low confidence produce a
-  transparent fallback (nearest resolution) and an explicit escalation flag
-  instead of a silent failure.
-- **Evidence is first-class.** Each similar ticket carries similarity, matched
-  fields, excerpt, resolution, and a human-readable reason, surfaced in the UI
-  and exports.
-- **Auditability.** Analyses, status changes, and feedback are logged.
+- **Hybrid AI:** Combines traditional machine learning, semantic retrieval, and generative AI.
+- **Evidence-based recommendations:** Uses historical ticket information to ground generated answers.
+- **Fallback mechanism:** Provides a deterministic alternative when Gemini is unavailable.
+- **Analyst control:** Keeps a human analyst involved in accepting or rejecting recommendations.
+- **Scalable database design:** Uses SQLite for the prototype and supports PostgreSQL configuration.
+- **Auditability:** Stores analysis, status changes, and feedback.
 
-## Limitations / next steps
+## 13. Limitations and Future Improvements
 
-- Synthetic 10-ticket dataset; retrain/re-evaluate on real tickets.
-- Classification baseline is weak on sparse subcategories (see evaluation).
-- Retrieval is an in-process FAISS `IndexFlatIP`; move to persisted/sharded ANN
-  and role-scoped access for production.
-- No PII redaction; auth is single-role JWT without refresh/rotation.
-- LLM narrative text is non-deterministic; structured fields are validated.
-#   H C L _ A I _ T i c k e t _ c l a s s i f i c a t i o n 
- 
- 
-=======
-# AI_TICKET_CLASSIFICATION
->>>>>>> 2e4dd2cb4bc04dbdc8671c81a1e4cf5756e508d5
-=======
-# AI_TICKET_CLASSIFICATION
->>>>>>> origin/main
+- Expand the synthetic dataset with more representative tickets.
+- Improve classification performance using additional training data.
+- Improve semantic retrieval and ranking.
+- Add PII redaction before processing confidential ticket information.
+- Strengthen authentication and role-based access control.
+- Improve recommendation evaluation with human-reviewed test cases.
+- Add monitoring and production deployment support.
+
+## 14. Project Objective
+
+The main objective is to build an intelligent IT support assistant that combines machine learning, semantic search, and generative AI to help analysts classify, investigate, and resolve IT tickets more efficiently while maintaining evidence and human oversight.
